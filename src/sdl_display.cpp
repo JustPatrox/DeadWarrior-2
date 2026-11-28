@@ -50,7 +50,13 @@ SdlDisplay::SdlDisplay(SDL_Window* window,SDL_Renderer* renderer,const std::file
         else if(key=="aspect_mode") {for(int i=0;i<3;++i) if(value==aspectNames[i]) aspect_=i;}
     }
     SDL_SetRenderVSync(renderer_,vsync_ ? 1 : 0);
-    SDL_SetWindowAspectRatio(window_,aspect_==0 ? 16.f/9 : 0,aspect_==0 ? 16.f/9 : 0);
+    // Cocoa can trap when redundant unconstrained limits are applied to a
+    // hidden Metal window before its first automatic screen-size adjustment.
+    float minimumAspect{},maximumAspect{};
+    const float desiredAspect=aspect_==0 ? 16.f/9 : 0;
+    if(!SDL_GetWindowAspectRatio(window_,&minimumAspect,&maximumAspect) ||
+        minimumAspect!=desiredAspect || maximumAspect!=desiredAspect)
+        SDL_SetWindowAspectRatio(window_,desiredAspect,desiredAspect);
     if(startup==0&&resolution_>0) apply(resolutionChoice);
     mode(startup);save();
 }
